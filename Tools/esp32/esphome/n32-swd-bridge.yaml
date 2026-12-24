@@ -1,0 +1,348 @@
+# ==============================================================================
+# PROJECT: N32G031 / N32G01K8 Wi-Fi SWD Bridge & RAZ Flasher
+# BOARD:   Seeed Studio XIAO ESP32-C6
+# PORTS:   TCP 3335 (OpenOCD remote_bitbang) | TCP 3336 (Python Binary RPC)
+# ==============================================================================
+#
+#                        TOP VIEW (THROUGH-HOLE HEADERS)
+#                           +-----------------------+
+#                           |       [ USB-C ]       |
+#      LEFT HEADER          |                       |         RIGHT HEADER
+#  -------------------------+                       +-------------------------
+#            [A0 / D0] GPIO0 | O                   O | 5V     [VBUS]
+#            [A1 / D1] GPIO1 | O                   O | GND    [GND]
+#            [A2 / D2] GPIO2 | O                   O | 3V3    [3.3V OUT]
+#                 [D3] GPIO21| O                   O | GPIO18 [D10 / MOSI]
+#       [I2C SDA / D4] GPIO22| O                   O | GPIO20 [D9  / MISO]
+#       [I2C SCL / D5] GPIO23| O                   O | GPIO19 [D8  / SCK]
+#       [UART TX / D6] GPIO16| O   [LED]   [ANT]   O | GPIO17 [D7  / UART RX]
+#                           +-----------------------+
+#
+# ------------------------------------------------------------------------------
+#
+#                     UNDERSIDE VIEW (SMD SOLDER TEST PADS)
+#                      (USB-C at top, looking at back PCB)
+#                           +-----------------------+
+#                           |       [ USB-C ]       |
+#      LEFT SMD PADS        |                       |       RIGHT SMD PADS
+#  -------------------------+                       +-------------------------
+#   SWDIO <-- [MTDO]  GPIO7 | (o)               (o) | GPIO5  [MTDI]
+#   GND   <-- [GND]   GND   | (o)               (o) | EN     [CHIP RESET]
+#   SWCLK <-- [MTCK]  GPIO6 | (o)               (o) | GPIO4  [MTMS] --> NRST
+#             [3V3]   3V3   | (o)               (o) | GPIO9  [BOOT]
+#                           |    (BAT-)  (BAT+)     |
+#                           |     [ESP32-C6 IC]     |
+#                           +-----------------------+
+#
+# ------------------------------------------------------------------------------
+# INTERNAL / ONBOARD SYSTEM PINS (DO NOT REASSIGN)
+# ------------------------------------------------------------------------------
+#   GPIO3  - RF Switch Power     (LOW = Enabled, HIGH = Disabled)
+#   GPIO9  - Boot Button         (Active-LOW, internal pull-up)
+#   GPIO12 - USB D-              (Native USB Serial / JTAG)
+#   GPIO13 - USB D+              (Native USB Serial / JTAG)
+#   GPIO14 - RF Antenna Select   (LOW = Onboard Ceramic, HIGH = External U.FL)
+#   GPIO15 - Yellow Status LED   (Active-LOW / Inverted: true)
+#
+# ------------------------------------------------------------------------------
+# TARGET WIRING: USB-C CC BREAKOUT CABLE -> N32G031K8 / N32G01K8 (RAZ PCB)
+# ------------------------------------------------------------------------------
+#   XIAO C6 Pad         Signal       USB-C Breakout       N32G031 Target Pin
+#   -----------         ------       --------------       ------------------
+#   GPIO7 (MTDO)  <-->  SWDIO  <-->  CC1 / CC2      <-->  PA13 (SWDIO)
+#   GPIO6 (MTCK)  --->  SWCLK  --->  CC2 / CC1      --->  PA14 (SWCLK)
+#   GND   (Pad)   ---   GND    ---   GND            ---   VSS  (Common Ground)
+#   GPIO4 (MTMS)  --->  NRST   --->  (Optional)     --->  NRST (Hardware Reset)
+#   5V    (VBUS)  -x-   VBUS   -x-   Leave disconnected if target battery charged
+# ==============================================================================
+
+
+
+substitutions:
+  devicename: "n32_swd_bridge"
+  device_friendly_name: "N32G031 SWD Bridge"
+  swclk_pin: "6"   # C6 Backside MTCK (GPIO6) -> PA14 (SWCLK)
+  swdio_pin: "7"   # C6 Backside MTDO (GPIO7) -> PA13 (SWDIO)
+  nrst_pin: "4"    # C6 Backside MTMS (GPIO4) -> NRST (or "-1")
+
+esphome:
+  name: $devicename
+  friendly_name: $device_friendly_name
+  includes:
+    - components/raz_settings_html.h
+    - components/n32_swd_bridge.h
+    - components/raz_studio_html.h
+    - components/raz_optics_html.h
+
+      
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          n32_swd::start_bridge(${swclk_pin}, ${swdio_pin}, ${nrst_pin});
+
+packages:
+  - !include  common/base.yaml
+
+
+esp32:
+  board: seeed_xiao_esp32c6
+  variant: esp32c6
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_LWIP_MAX_SOCKETS: "22"
+
+wifi:
+  power_save_mode: none
+
+api:
+  actions:
+    - action: read_memory
+      variables:
+        address_hex: string
+      then:
+        - lambda: |-
+            if (n32_swd::remote_debugger_active) return;
+            uint32_t addr = strtoul(address_hex.c_str(), nullptr, 16);
+            uint32_t val = 0;
+            char buf[64];
+            if (n32_swd::swd_read_mem32(addr, &val)) {
+              snprintf(buf, sizeof(buf), "[0x%08lX] = 0x%08lX", (unsigned long)addr, (unsigned long)val);
+              id(last_mem_result).publish_state(buf);
+            } else {
+              id(last_mem_result).publish_state("READERR");
+            }
+
+    - action: write_memory
+      variables:
+        address_hex: string
+        value_hex: string
+      then:
+        - lambda: |-
+            if (n32_swd::remote_debugger_active) return;
+            uint32_t addr = strtoul(address_hex.c_str(), nullptr, 16);
+            uint32_t val = strtoul(value_hex.c_str(), nullptr, 16);
+            char buf[64];
+            if (n32_swd::swd_write_mem32(addr, val)) {
+              snprintf(buf, sizeof(buf), "Wrote 0x%08lX -> [0x%08lX]", (unsigned long)val, (unsigned long)addr);
+              id(last_mem_result).publish_state(buf);
+            } else {
+              id(last_mem_result).publish_state("WRITEERR");
+            }
+
+    - action: write_memory_byte
+      variables:
+        address_hex: string
+        byte_hex: string
+      then:
+        - lambda: |-
+            if (n32_swd::remote_debugger_active) return;
+            uint32_t addr = strtoul(address_hex.c_str(), nullptr, 16);
+            uint8_t val = (uint8_t)strtoul(byte_hex.c_str(), nullptr, 16);
+            char buf[64];
+            if (n32_swd::swd_write_mem8(addr, val)) {
+              snprintf(buf, sizeof(buf), "Wrote8 0x%02X -> [0x%08lX]", val, (unsigned long)addr);
+              id(last_mem_result).publish_state(buf);
+            } else {
+              id(last_mem_result).publish_state("WRITE8_ERR");
+            }
+            
+    - action: send_serial
+      variables:
+        message: string
+      then:
+        - lambda: |-
+            n32_swd::bridge_send_serial(message);
+
+select:
+  - platform: template
+    id: bridge_mode_select
+    name: "Bridge Mode"
+    optimistic: false
+    restore_value: false
+    initial_option: "SWD"
+    options:
+      - "SWD"
+      - "Normal Serial"
+      - "1-Wire Serial (CC1)"
+      - "1-Wire Serial (CC2)"
+    set_action:
+      - lambda: |-
+          n32_swd::bridge_set_mode(n32_swd::bridge_mode_from_name(x));
+          id(bridge_mode_select).publish_state(n32_swd::bridge_mode_name());
+
+
+binary_sensor:
+  - platform: template
+    name: "N32G031 SWD Connected"
+    id: n32_connected
+    device_class: connectivity
+
+  - platform: template
+    name: "Wi-Fi Debugger Active"
+    id: wifi_debugger_status
+    lambda: |-
+      return n32_swd::remote_debugger_active;
+
+text_sensor:
+  - platform: template
+    name: "N32G031 DPIDR"
+    id: n32_dpidr_sensor
+    icon: "mdi:chip"
+
+  - platform: template
+    name: "Last Memory Operation"
+    id: last_mem_result
+    icon: "mdi:memory"
+
+  - platform: template
+    id: serial_rx_sensor
+    name: "Last Serial Reply"
+    icon: "mdi:console-line"
+
+
+button:
+  - platform: template
+    name: "Reset N32G031 (GPIO + SWD)"
+    icon: "mdi:restart"
+    on_press:
+      - lambda: |-
+          if (n32_swd::remote_debugger_active) return;
+          if (n32_swd::swd_reset_target()) {
+            id(last_mem_result).publish_state("Reset OK (GPIO + SYSRESETREQ)");
+          } else {
+            id(last_mem_result).publish_state("GPIO Reset Pulsed (SWD Offline)");
+          }
+
+  - platform: template
+    name: "Halt N32G031 Core"
+    icon: "mdi:pause-octagon"
+    on_press:
+      - lambda: |-
+          if (n32_swd::remote_debugger_active) return;
+          bool ok = n32_swd::swd_halt_core();
+          id(last_mem_result).publish_state(ok ? "Core HALTED" : "Halt Failed");
+
+  - platform: template
+    name: "Run N32G031 Core (Go)"
+    icon: "mdi:play"
+    on_press:
+      - lambda: |-
+          if (n32_swd::remote_debugger_active) return;
+          bool ok = n32_swd::swd_run_core();
+          id(last_mem_result).publish_state(ok ? "Core RUNNING" : "Run Failed");
+
+  - platform: template
+    name: "Unlock N32G031 Flash"
+    icon: "mdi:lock-open-variant"
+    on_press:
+      - lambda: |-
+          if (n32_swd::remote_debugger_active) return;
+          uint32_t ctrl = 0;
+          bool ok = n32_swd::n32_unlock_flash(&ctrl);
+          char buf[64];
+          snprintf(buf, sizeof(buf), "Flash %s (CTRL=0x%08lX)",
+                   ok ? "UNLOCKED" : "LOCK_ERR", (unsigned long)ctrl);
+          id(last_mem_result).publish_state(buf);
+
+  - platform: template
+    name: "Mass Erase N32G031 Flash"
+    icon: "mdi:eraser"
+    on_press:
+      - lambda: |-
+          if (n32_swd::remote_debugger_active) return;
+          bool ok = n32_swd::n32_mass_erase_flash();
+          id(last_mem_result).publish_state(ok ? "MCU Flash Mass Erased" : "Mass Erase Failed");
+ 
+  - platform: template
+    name: "Recover SWD via !SWD UART"
+    icon: "mdi:serial-port"
+    on_press:
+      - lambda: |-
+          if (n32_swd::remote_debugger_active) return;
+          char reply[64] = {0};
+          bool ok = n32_swd::uart_recover_to_swd(115200, reply, sizeof(reply));
+          char buf[112];
+          snprintf(buf, sizeof(buf), "SWD %s (0x%08lX) | %s",
+                   ok ? "ONLINE" : "OFFLINE",
+                   (unsigned long)n32_swd::cached_dpidr,
+                   reply[0] ? reply : "no UART reply");
+          id(last_mem_result).publish_state(buf);
+
+switch:
+  - platform: template
+    name: "SWD Fast Mode"
+    id: swd_fast_mode
+    icon: "mdi:speedometer"
+    restore_mode: RESTORE_DEFAULT_ON
+    lambda: |-
+      return n32_swd::fast_mode;
+    turn_on_action:
+      - lambda: |-
+          n32_swd::fast_mode = true;
+          ESP_LOGI("swd", "SWD Fast Mode ENABLED (~2MHz direct register I/O)");
+    turn_off_action:
+      - lambda: |-
+          n32_swd::fast_mode = false;
+          ESP_LOGI("swd", "SWD Slow Mode ENABLED (~450kHz safe 1us delay)");
+
+# Periodic SWD connectivity & DPIDR probe (skipped while OpenOCD or UART mode is active)
+interval:
+  - interval: 5s
+    then:
+      - lambda: |-
+          if (n32_swd::remote_debugger_active || n32_swd::uart_mode_active || n32_swd::spi_loader_running) return;
+
+          if (n32_swd::swd_connect_and_init_dap()) {
+            id(n32_connected).publish_state(true);
+
+            char hex_id[16];
+            snprintf(hex_id, sizeof(hex_id), "0x%08lX", (unsigned long)n32_swd::cached_dpidr);
+            if (id(n32_dpidr_sensor).state != hex_id) {
+              id(n32_dpidr_sensor).publish_state(hex_id);
+            }
+          } else {
+            id(n32_connected).publish_state(false);
+          }
+
+  - interval: 50ms
+    then:
+      - lambda: |-
+          if (n32_swd::bridge_mode_sync_needed) {
+            n32_swd::bridge_mode_sync_needed = false;
+            id(bridge_mode_select).publish_state(n32_swd::bridge_mode_name());
+          }
+          n32_swd::bridge_poll_serial_rx();
+          std::string rx_line;
+          if (n32_swd::bridge_pop_rx_line(rx_line)) {
+            id(publish_serial_reply)->execute(rx_line, n32_swd::bridge_mode_name());
+          }
+
+
+light:
+  - platform: status_led
+    name: "Onboard Led"
+    id: yellow_led
+    pin:
+      number: 15
+      mode:
+        output: true
+      inverted: true
+
+script:
+  - id: publish_serial_reply
+    mode: single
+    parameters:
+      line: string
+      mode: string
+    then:
+      - text_sensor.template.publish:
+          id: serial_rx_sensor
+          state: !lambda 'return line;'
+      - homeassistant.event:
+          event: esphome.raz_serial_rx
+          data:
+            line: !lambda 'return line;'
+            mode: !lambda 'return mode;'
+

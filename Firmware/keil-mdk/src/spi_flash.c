@@ -487,8 +487,6 @@ uint8_t sFLASH_SendByte(uint8_t byte)
 			;
 		
 		
-		
-		
 
     /*!< Return the byte read from the SPI bus */
     return SPI_I2S_ReceiveData(sFLASH_SPI);
@@ -557,6 +555,24 @@ void sFLASH_WaitForWriteEnd(void)
 
     /*!< Deselect the FLASH: Chip Select high */
     sFLASH_CS_HIGH();
+}
+
+uint8_t sFLASH_ReadRegister(uint8_t reg)
+{
+    uint8_t flashstatus = 0;
+
+    /*!< Select the FLASH: Chip Select low */
+    sFLASH_CS_LOW();
+
+    /*!< Send "Read Status Register" instruction */
+    sFLASH_SendByte(sFLASH_CMD_RDSR_1);
+    
+    flashstatus = sFLASH_SendByte(reg);
+
+    /*!< Deselect the FLASH: Chip Select high */
+    sFLASH_CS_HIGH();
+		
+		return flashstatus;
 }
 
 /**

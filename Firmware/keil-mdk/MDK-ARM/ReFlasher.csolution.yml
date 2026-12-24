@@ -1,0 +1,19 @@
+solution:
+  created-by: uv2csolution@1.6.0
+  created-for: CMSIS-Toolbox@2.12.0
+  compiler: AC6
+  target-types:
+    - type: RAZ
+      device: N32G031K8
+      optimize: debug
+      target-set:
+        - set:
+          images:
+            - project-context: ReFlasher
+          debugger:
+            name: J-Link Server
+            port: 3333
+            protocol: swd
+
+  projects:
+    - project: ReFlasher.cproject.yml

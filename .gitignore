@@ -1,0 +1,15 @@
+# CMSIS-Toolbox / Keil MDK intermediate build artifacts & personal GUI state
+Firmware/keil-mdk/MDK-ARM/tmp/
+Firmware/keil-mdk/MDK-ARM/Objects/
+Firmware/keil-mdk/MDK-ARM/Listings/
+Firmware/keil-mdk/MDK-ARM/.cmd.jlink
+Firmware/keil-mdk/MDK-ARM/uv2csolution.log
+*.uvguix.*
+
+# Python bytecode & scratch logs
+__pycache__/
+*.py[cod]
+Tools/image_extraction/*.log
+
+# ESPHome local secrets
+secrets.yaml

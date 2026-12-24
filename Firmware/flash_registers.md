@@ -14,7 +14,7 @@
 <br/>
 
 # Flash Register Map
-![register map](/images/reg_map.png)
+![register map](images/reg_map.png)
 
 <br/>
 
@@ -31,7 +31,7 @@
 # FLASH_STS
 | Bit Field | Name     | Description |
 |-----------|----------|-------------|
-| 31:8      | Reserved | Reserved,the reset value must be maintaine |
+| 31:8      | Reserved | Reserved, the reset value must be maintained |
 | 7         | ECCERR   | ECC error<br/>Error reading FLASH, hardware set this to '1', write '1' to clear this state |
 | 6         | Reserved | Reserved,the reset value must be maintained |
 | 4         | WRPERR   | Write protection error<br/>When attempting to program a write protected flash address, hardware sets this to '1' and writing '1' clears this state. |
@@ -59,6 +59,6 @@
 | 4     | OPTPG     | Program option bytes<br/>0: Disable option bytes program mode;<br/>1: Enable option bytes program mode. |
 | 3     | Reserved  | Reserved,the reset value must be maintained |
 | 2     | MER       | Mass erase<br/>0: Disable mass erase mode.<br/>1: Enable mass erase mode. |
-| 1     | PER       | Page erase<br/>0: Disable mass erase mode.<br/>1: Enable mass erase mode. |
+| 1     | PER       | Page erase<br/>0: Disable page erase mode.<br/>1: Enable page erase mode. |
 | 0     | PG        | Program<br/>0: Disable Program mode.<br/>1: Enable Program mode. |
 
