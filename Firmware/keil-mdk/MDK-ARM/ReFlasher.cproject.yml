@@ -1,0 +1,110 @@
+project:
+  output:
+    type:
+      - elf
+      - bin
+      - hex
+  packs:
+    - pack: NSING::N32G031_DFP@1.0.5
+  setups:
+    - setup: Options for RAZ
+      add-path:
+        - ../inc
+        - ../src
+        - ../firmware/CMSIS/core
+        - ../firmware/CMSIS/device
+        - ../firmware/CMSIS/device/startup
+        - ../firmware/n32g031_std_periph_driver/inc
+        - ../firmware/n32g031_std_periph_driver/src
+      debug: on
+      define:
+        - N32G031
+        - USE_STDPERIPH_DRIVER
+        - __MICROLIB
+      define-asm:
+        - __MICROLIB
+      misc:
+        - C:
+            - -std=c99
+          C-CPP:
+            - -fno-rtti
+            - -funsigned-char
+            - -fshort-enums
+            - -fshort-wchar
+            - -ffunction-sections
+            - -Wno-packed
+            - -Wno-missing-variable-declarations
+            - -Wno-missing-prototypes
+            - -Wno-missing-noreturn
+            - -Wno-sign-conversion
+            - -Wno-nonportable-include-path
+            - -Wno-reserved-id-macro
+            - -Wno-unused-macros
+            - -Wno-documentation-unknown-command
+            - -Wno-documentation
+            - -Wno-license-management
+            - -Wno-parentheses-equality
+          CPP:
+            - -xc++
+            - -std=c++11
+            - -fno-exceptions
+          ASM:
+            - -masm=auto
+          Link:
+            - --library_type=microlib
+            - --map
+            - --load_addr_map_info
+            - --xref
+            - --callgraph
+            - --symbols
+            - --info sizes
+            - --info totals
+            - --info unused
+            - --info veneers
+            - --strict
+            - --summary_stderr
+            - --info summarysizes
+  linker:
+    - script: ReFlasher_RAZ.sct
+  groups:
+    - group: STARTUP
+      files:
+        - file: ../firmware/CMSIS/device/startup/startup_n32g031.s
+          misc:
+            - ASM:
+                - -masm=armasm
+    - group: CMSIS
+      files:
+        - file: ../firmware/CMSIS/device/system_n32g031.c
+    - group: FWLIB
+      files:
+        - file: ../firmware/n32g031_std_periph_driver/src/n32g031_gpio.c
+        - file: ../firmware/n32g031_std_periph_driver/src/n32g031_spi.c
+        - file: ../firmware/n32g031_std_periph_driver/src/n32g031_rcc.c
+        - file: ../firmware/n32g031_std_periph_driver/src/n32g031_dma.c
+        - file: ../firmware/n32g031_std_periph_driver/src/n32g031_tim.c
+        - file: ../firmware/n32g031_std_periph_driver/src/n32g031_adc.c
+        - file: ../firmware/n32g031_std_periph_driver/src/n32g031_exti.c
+        - file: ../firmware/n32g031_std_periph_driver/src/n32g031_lptim.c
+        - file: ../firmware/n32g031_std_periph_driver/src/n32g031_pwr.c
+        - file: ../firmware/n32g031_std_periph_driver/src/n32g031_rtc.c
+        - file: ../firmware/n32g031_std_periph_driver/src/n32g031_usart.c
+    - group: USER
+      files:
+        - file: ../src/main.c
+        - file: ../src/n32g031_it.c
+        - file: ../src/spi_flash.c
+        - file: ../src/nv3029.c
+        - file: ../src/dma.c
+        - file: ../src/pwm.c
+        - file: ../src/sleep_wake.c
+        - file: ../src/voltage_monitor.c
+        - file: ../src/button.c
+        - file: ../src/adc.c
+        - file: ../src/iwdg.c
+        - file: ../src/serial_rpc.c
+        - file: ../src/mosfet_pwm.c
+        - file: ../src/gallery.c
+        - file: ../src/settings.c
+        - file: ../src/serial_boot.c
+

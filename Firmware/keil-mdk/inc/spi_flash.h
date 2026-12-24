@@ -89,6 +89,10 @@ extern "C" {
 #define sFLASH_W25Q128_ID 0x00EF4018
 #define sFLASH_M25P64_ID  0x202017
 #define sFLASH_GD25Q80_ID  0xC46014
+#define sFLASH_PD32S_ID 0x856016
+#define sFlash_unk_ID 0xC46016
+
+
 
 //SPI 
 #define sFLASH_SPI_SCK_GPIO_PORT        GPIOA      /* GPIOA */
@@ -142,6 +146,7 @@ void sFLASH_WriteBuffer(uint8_t* pBuffer, uint32_t WriteAddr, uint16_t NumByteTo
 void sFLASH_ReadBuffer(uint8_t* pBuffer, uint32_t ReadAddr, uint16_t NumByteToRead);
 uint32_t sFLASH_ReadID(void);
 void sFLASH_StartReadSequence(uint32_t ReadAddr);
+uint8_t sFLASH_ReadRegister(uint8_t reg);
 
 /**
  * @brief  Low layer functions

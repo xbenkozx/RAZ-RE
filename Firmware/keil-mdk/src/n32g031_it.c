@@ -81,13 +81,6 @@ void SysTick_Handler(void)
 {
 }
 
-/**
- * @brief  This function handles DMA interrupt request defined in main.h .
- */
-void DMA_IRQ_HANDLER(void)
-{
-}
-
 /******************************************************************************/
 /*                 N32G031 Peripherals Interrupt Handlers                     */
 /*  Add here the Interrupt Handler for the used peripheral(s) (PPP), for the  */

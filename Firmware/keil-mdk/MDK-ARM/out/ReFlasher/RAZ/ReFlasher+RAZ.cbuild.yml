@@ -1,0 +1,180 @@
+build:
+  generated-by: csolution version 2.12.0
+  solution: ../../../ReFlasher.csolution.yml
+  project: ../../../ReFlasher.cproject.yml
+  context: ReFlasher+RAZ
+  compiler: AC6
+  device: NSING::N32G031K8
+  device-pack: NSING::N32G031_DFP@1.0.5
+  processor:
+    endian: little
+    fpu: off
+    core: Cortex-M0
+  packs:
+    - pack: NSING::N32G031_DFP@1.0.5
+      path: ${CMSIS_PACK_ROOT}/NSING/N32G031_DFP/1.0.5
+  optimize: debug
+  debug: on
+  misc:
+    ASM:
+      - -masm=auto
+    C:
+      - -std=c99
+      - -fno-rtti
+      - -funsigned-char
+      - -fshort-enums
+      - -fshort-wchar
+      - -ffunction-sections
+      - -Wno-packed
+      - -Wno-missing-variable-declarations
+      - -Wno-missing-prototypes
+      - -Wno-missing-noreturn
+      - -Wno-sign-conversion
+      - -Wno-nonportable-include-path
+      - -Wno-reserved-id-macro
+      - -Wno-unused-macros
+      - -Wno-documentation-unknown-command
+      - -Wno-documentation
+      - -Wno-license-management
+      - -Wno-parentheses-equality
+    CPP:
+      - -xc++
+      - -std=c++11
+      - -fno-exceptions
+      - -fno-rtti
+      - -funsigned-char
+      - -fshort-enums
+      - -fshort-wchar
+      - -ffunction-sections
+      - -Wno-packed
+      - -Wno-missing-variable-declarations
+      - -Wno-missing-prototypes
+      - -Wno-missing-noreturn
+      - -Wno-sign-conversion
+      - -Wno-nonportable-include-path
+      - -Wno-reserved-id-macro
+      - -Wno-unused-macros
+      - -Wno-documentation-unknown-command
+      - -Wno-documentation
+      - -Wno-license-management
+      - -Wno-parentheses-equality
+    Link:
+      - --library_type=microlib
+      - --map
+      - --load_addr_map_info
+      - --xref
+      - --callgraph
+      - --symbols
+      - --info sizes
+      - --info totals
+      - --info unused
+      - --info veneers
+      - --strict
+      - --summary_stderr
+      - --info summarysizes
+  define:
+    - N32G031
+    - USE_STDPERIPH_DRIVER
+    - __MICROLIB
+    - N32G031 USE_STDPERIPH_DRIVER
+  define-asm:
+    - __MICROLIB
+    - N32G031 USE_STDPERIPH_DRIVER
+  add-path:
+    - ../../../../inc
+    - ../../../../src
+    - ../../../../firmware/CMSIS/core
+    - ../../../../firmware/CMSIS/device
+    - ../../../../firmware/CMSIS/device/startup
+    - ../../../../firmware/n32g031_std_periph_driver/inc
+    - ../../../../firmware/n32g031_std_periph_driver/src
+    - ${CMSIS_PACK_ROOT}/NSING/N32G031_DFP/1.0.5/firmware/CMSIS/device
+  add-path-asm:
+    - ${CMSIS_PACK_ROOT}/NSING/N32G031_DFP/1.0.5/firmware/CMSIS/device
+  output-dirs:
+    intdir: ../../../tmp
+    outdir: .
+    rtedir: ../../../RTE
+  output:
+    - type: bin
+      file: ReFlasher.bin
+    - type: elf
+      file: ReFlasher.axf
+    - type: hex
+      file: ReFlasher.hex
+  linker:
+    script: ../../../ReFlasher_RAZ.sct
+  groups:
+    - group: STARTUP
+      files:
+        - file: ../../../../firmware/CMSIS/device/startup/startup_n32g031.s
+          category: sourceAsm
+          misc:
+            ASM:
+              - -masm=armasm
+    - group: CMSIS
+      files:
+        - file: ../../../../firmware/CMSIS/device/system_n32g031.c
+          category: sourceC
+    - group: FWLIB
+      files:
+        - file: ../../../../firmware/n32g031_std_periph_driver/src/n32g031_gpio.c
+          category: sourceC
+        - file: ../../../../firmware/n32g031_std_periph_driver/src/n32g031_spi.c
+          category: sourceC
+        - file: ../../../../firmware/n32g031_std_periph_driver/src/n32g031_rcc.c
+          category: sourceC
+        - file: ../../../../firmware/n32g031_std_periph_driver/src/n32g031_dma.c
+          category: sourceC
+        - file: ../../../../firmware/n32g031_std_periph_driver/src/n32g031_tim.c
+          category: sourceC
+        - file: ../../../../firmware/n32g031_std_periph_driver/src/n32g031_adc.c
+          category: sourceC
+        - file: ../../../../firmware/n32g031_std_periph_driver/src/n32g031_exti.c
+          category: sourceC
+        - file: ../../../../firmware/n32g031_std_periph_driver/src/n32g031_lptim.c
+          category: sourceC
+        - file: ../../../../firmware/n32g031_std_periph_driver/src/n32g031_pwr.c
+          category: sourceC
+        - file: ../../../../firmware/n32g031_std_periph_driver/src/n32g031_rtc.c
+          category: sourceC
+        - file: ../../../../firmware/n32g031_std_periph_driver/src/n32g031_usart.c
+          category: sourceC
+    - group: USER
+      files:
+        - file: ../../../../src/main.c
+          category: sourceC
+        - file: ../../../../src/n32g031_it.c
+          category: sourceC
+        - file: ../../../../src/spi_flash.c
+          category: sourceC
+        - file: ../../../../src/nv3029.c
+          category: sourceC
+        - file: ../../../../src/dma.c
+          category: sourceC
+        - file: ../../../../src/pwm.c
+          category: sourceC
+        - file: ../../../../src/sleep_wake.c
+          category: sourceC
+        - file: ../../../../src/voltage_monitor.c
+          category: sourceC
+        - file: ../../../../src/button.c
+          category: sourceC
+        - file: ../../../../src/adc.c
+          category: sourceC
+        - file: ../../../../src/iwdg.c
+          category: sourceC
+        - file: ../../../../src/serial_rpc.c
+          category: sourceC
+        - file: ../../../../src/mosfet_pwm.c
+          category: sourceC
+        - file: ../../../../src/gallery.c
+          category: sourceC
+        - file: ../../../../src/settings.c
+          category: sourceC
+        - file: ../../../../src/serial_boot.c
+          category: sourceC
+  licenses:
+    - license: <unknown>
+      packs:
+        - pack: NSING::N32G031_DFP@1.0.5

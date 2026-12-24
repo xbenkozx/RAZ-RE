@@ -1,0 +1,16 @@
+build-idx:
+  generated-by: csolution version 2.12.0
+  csolution: ReFlasher.csolution.yml
+  cbuild-run: out/ReFlasher+RAZ.cbuild-run.yml
+  tmpdir: tmp
+  cprojects:
+    - cproject: ReFlasher.cproject.yml
+  cbuilds:
+    - cbuild: out/ReFlasher/RAZ/ReFlasher+RAZ.cbuild.yml
+      project: ReFlasher
+      configuration: +RAZ
+      messages:
+        info:
+          - ReFlasher.cbuild-pack.yml - file is already up-to-date
+          - ReFlasher+RAZ.cbuild-run.yml - file is already up-to-date
+          - ReFlasher+RAZ.cbuild.yml - file is already up-to-date
